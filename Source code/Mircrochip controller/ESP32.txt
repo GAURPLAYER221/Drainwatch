@@ -1,0 +1,237 @@
+
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+
+// =================================
+// 1. WIFI SETTINGS
+// =================================
+
+const char* ssid = "Wokwi-GUEST";
+const char* password = "";
+
+// =================================
+// 2. THINGSPEAK SETTINGS
+// =================================
+
+const char* writeAPIKey = "IP1Z99KFN41DS25V";
+
+const char* server =
+  "https://api.thingspeak.com/update";
+
+// Channel ID: 3600561
+
+// =================================
+// 3. SENSOR SETTINGS
+// =================================
+
+const int trig1 = 5;
+const int echo1 = 17;
+
+const int trig2 = 18;
+const int echo2 = 19;
+
+const float channelDepth = 30.0;
+
+int abnormalCount = 0;
+
+// Upload every 15 seconds
+unsigned long lastUpload = 0;
+const unsigned long uploadInterval = 15000;
+
+// =================================
+// 4. DISTANCE MEASUREMENT
+// =================================
+
+float readDistance(int trigPin, int echoPin) {
+
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(trigPin, LOW);
+
+  long duration = pulseIn(echoPin, HIGH, 30000);
+
+  if (duration == 0) {
+    return -1;
+  }
+
+  return duration * 0.0343 / 2;
+}
+
+// =================================
+// 5. WIFI CONNECTION
+// =================================
+
+void connectWiFi() {
+
+  Serial.println("Connecting to WiFi...");
+
+  WiFi.begin(ssid, password, 6);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println();
+  Serial.println("WiFi connected!");
+
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+}
+
+// =================================
+// 6. THINGSPEAK UPLOAD
+// =================================
+
+void uploadToThingSpeak(
+  float upstream,
+  float downstream,
+  int count
+) {
+
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi disconnected!");
+    return;
+  }
+
+  WiFiClientSecure client;
+
+  // Demo setting: certificate verification disabled
+  client.setInsecure();
+
+  HTTPClient http;
+
+  String url = String(server) +
+    "?api_key=" + String(writeAPIKey) +
+    "&field1=" + String(upstream, 2) +
+    "&field2=" + String(downstream, 2) +
+    "&field3=" + String(count);
+
+  http.begin(client, url);
+
+  Serial.println("Uploading to ThingSpeak...");
+
+  int responseCode = http.GET();
+
+  Serial.print("HTTP Response: ");
+  Serial.println(responseCode);
+
+  if (responseCode > 0) {
+
+    String response = http.getString();
+
+    Serial.print("ThingSpeak Entry ID: ");
+    Serial.println(response);
+
+    if (response.toInt() > 0) {
+      Serial.println("UPLOAD SUCCESSFUL!");
+    } else {
+      Serial.println("UPLOAD REJECTED - CHECK API KEY OR RATE LIMIT");
+    }
+
+  } else {
+
+    Serial.println("UPLOAD FAILED!");
+  }
+
+  http.end();
+}
+
+// =================================
+// 7. SETUP
+// =================================
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(trig1, OUTPUT);
+  pinMode(echo1, INPUT);
+
+  pinMode(trig2, OUTPUT);
+  pinMode(echo2, INPUT);
+
+  Serial.println();
+  Serial.println("================================");
+  Serial.println("DRAINWATCH CLOUD SYSTEM");
+  Serial.println("================================");
+
+  connectWiFi();
+}
+
+// =================================
+// 8. MAIN PROGRAM
+// =================================
+
+void loop() {
+
+  float distance1 = readDistance(trig1, echo1);
+
+  delay(60);
+
+  float distance2 = readDistance(trig2, echo2);
+
+  if (
+    distance1 < 0 ||
+    distance2 < 0 ||
+    distance1 > channelDepth ||
+    distance2 > channelDepth
+  ) {
+
+    Serial.println("SENSOR ERROR - CHECK READINGS");
+
+    abnormalCount = 0;
+
+  } else {
+
+    float level1 = channelDepth - distance1;
+    float level2 = channelDepth - distance2;
+
+    Serial.print("Upstream Level: ");
+    Serial.print(level1);
+    Serial.println(" cm");
+
+    Serial.print("Downstream Level: ");
+    Serial.print(level2);
+    Serial.println(" cm");
+
+    // Possible blockage pattern
+    if (level1 > level2 + 8) {
+      abnormalCount++;
+    } else {
+      abnormalCount = 0;
+    }
+
+    Serial.print("Abnormal Count: ");
+    Serial.println(abnormalCount);
+
+    if (abnormalCount >= 5) {
+      Serial.println(
+        "WARNING: POSSIBLE DRAIN BLOCKAGE!"
+      );
+    } else {
+      Serial.println("STATUS: MONITORING");
+    }
+
+    // Upload data every 15 seconds
+    if (millis() - lastUpload >= uploadInterval) {
+
+      lastUpload = millis();
+
+      uploadToThingSpeak(
+        level1,
+        level2,
+        abnormalCount
+      );
+    }
+  }
+
+  Serial.println("-------------------------------");
+
+  delay(1000);
+}

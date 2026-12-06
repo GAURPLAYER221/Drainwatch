@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrainWatch</title>
+  <meta name="description" content="Drainwatch monitors dam water levels, multi-stage filtration, and valve-controlled distribution for agriculture and industry." />
+  <meta name="keywords" content="Drainwatch, dam monitoring, water filtration, valve distribution, agriculture, industry" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Simulator Styles */
+    .dw-sim-wrapper {
+      padding: 8px 0;
+      color: #f8fafc;
+    }
+    .dw-sim-card {
+      background-color: #0b1424;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .dw-sim-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .dw-sim-title {
+      margin: 0 0 6px 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dw-sim-subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .dw-sim-presets {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dw-preset-btn {
+      background-color: #0f1b2e;
+      color: #e2e8f0;
+      border: 1px solid #283548;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .dw-preset-btn:hover {
+      border-color: #14b8a6;
+      color: #14b8a6;
+    }
+    .dw-sim-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1.1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .dw-sim-controls {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+      padding-right: 8px;
+    }
+    .dw-control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+    }
+    .dw-control-group input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #14b8a6 40%, #e2e8f0 40%);
+      outline: none;
+      cursor: pointer;
+    }
+    .dw-control-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #14b8a6;
+      border: 2px solid #0b1424;
+      cursor: pointer;
+    }
+    .dw-sim-box {
+      background-color: #0f1b2e;
+      border: 1px solid #1e2d42;
+      border-radius: 12px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .dw-box-label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .dw-metric-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+    .dw-progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: #263449;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .dw-progress-fill {
+      height: 100%;
+      background-color: #14b8a6;
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .dw-sub-note {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .dw-status-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .status-normal {
+      background-color: rgba(20, 184, 166, 0.16);
+      color: #2dd4bf;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+    }
+    .status-active {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .status-critical {
+      background-color: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+    .dw-status-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    /* 3-Row Telemetry Monitor Styles */
+    .dw-mon-wrapper {
+      padding: 8px 0;
+      color: #f8fafc;
+    }
+    .dw-mon-card {
+      background-color: #0b1424;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .dw-mon-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .dw-mon-title {
+      margin: 0 0 6px 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dw-mon-subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .dw-mon-modes {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dw-mode-btn {
+      background-color: #0f1b2e;
+      color: #94a3b8;
+      border: 1px solid #283548;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dw-mode-btn:hover,
+    .dw-mode-btn.active {
+      border-color: #14b8a6;
+      color: #14b8a6;
+      background-color: rgba(20, 184, 166, 0.08);
+    }
+    .dw-mon-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dw-mon-row {
+      background-color: #0f1b2e;
+      border: 1px solid #1e2d42;
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr 1.1fr;
+      align-items: center;
+      gap: 20px;
+    }
+    .dw-row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dw-row-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #38bdf8;
+    }
+    .dw-row-name {
+      font-size: 1rem;
+      color: #f8fafc;
+    }
+    .dw-row-track {
+      width: 100%;
+      height: 8px;
+      background-color: #263449;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .dw-row-fill {
+      height: 100%;
+      background-color: #14b8a6;
+      border-radius: 999px;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    .dw-row-reading {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .dw-row-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .dw-row-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .badge-safe {
+      background-color: rgba(20, 184, 166, 0.16);
+      color: #2dd4bf;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+    }
+    .badge-warn {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .badge-alert {
+      background-color: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    /* Project Gallery Styles */
+    .dw-gal-wrapper {
+      padding: 8px 0;
+      color: #f8fafc;
+    }
+    .dw-gal-card {
+      background-color: #0b1424;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .dw-gal-title {
+      margin: 0 0 20px 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dw-gal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .dw-gal-item {
+      background-color: #0f1b2e;
+      border: 1px solid #1e2d42;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .dw-gal-item:hover {
+      transform: translateY(-3px);
+      border-color: #14b8a6;
+    }
+    .dw-gal-preview {
+      height: 170px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      border-bottom: 1px solid #1e2d42;
+      background: radial-gradient(circle at top, rgba(20, 184, 166, 0.08), transparent 70%);
+    }
+    .dw-gal-preview span {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+    .dw-gal-preview small {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .preview-teal span {
+      color: #2dd4bf;
+    }
+    .preview-blue span {
+      color: #38bdf8;
+    }
+    .preview-green span {
+      color: #34d399;
+    }
+    .dw-gal-body {
+      padding: 18px 20px;
+    }
+    .dw-gal-body h3 {
+      margin: 0 0 8px 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dw-gal-body p {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+
+    /* Benefits & Roadmap Styles */
+    .dw-br-card {
+      background-color: #0b1424;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      color: #f8fafc;
+    }
+    .dw-top-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 28px;
+    }
+    .dw-panel,
+    .dw-visual-box {
+      background-color: #0f1b2e;
+      border: 1px solid #1e2d42;
+      border-radius: 12px;
+      padding: 22px 24px;
+    }
+    .dw-kicker {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #14b8a6;
+      margin-bottom: 6px;
+    }
+    .dw-heading {
+      margin: 0 0 16px 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dw-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dw-list li {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      padding-left: 14px;
+      border-left: 3px solid #14b8a6;
+    }
+    .dw-list strong {
+      color: #ffffff;
+    }
+    .dw-visual-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px;
+    }
+    .dw-img-frame {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #26354d;
+      background-color: #08101e;
+    }
+    .dw-img-frame img {
+      display: block;
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+    }
+    .dw-img-caption strong {
+      display: block;
+      font-size: 0.96rem;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .dw-img-caption span {
+      display: block;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #94a3b8;
+    }
+    .dw-roadmap {
+      border-top: 1px solid #1e293b;
+      padding-top: 24px;
+    }
+    .dw-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .dw-step {
+      background-color: #0f1b2e;
+      border: 1px solid #1e2d42;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .dw-step-num {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .dw-step h3 {
+      margin: 0 0 8px 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dw-step p {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 980px) {
+      .dw-top-grid {
+        grid-template-columns: 1fr;
+      }
+      .dw-steps,
+      .dw-gal-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (max-width: 900px) {
+      .dw-sim-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 860px) {
+      .dw-mon-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .dw-row-reading {
+        justify-content: space-between;
+      }
+    }
+    @media (max-width: 600px) {
+      .dw-steps,
+      .dw-gal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <button type="button" onclick="showPage('page-home')" class="flex items-center gap-2.5 text-left">
+        <span class="w-9 h-9 rounded-lg bg-teal-600 text-white font-bold flex items-center justify-center">DW</span>
+        <div>
+          <span class="font-bold text-lg tracking-tight block leading-none">Drainwatch</span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">our drainage AI</span>
+        </div>
+      </button>
+
+      <!-- Desktop Menu -->
+      <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+        <button type="button" onclick="showPage('page-home')" class="nav-btn px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" data-page="page-home">Home</button>
+        <button type="button" onclick="showPage('page-system')" class="nav-btn px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" data-page="page-system">Product &amp; Workflow</button>
+        <button type="button" onclick="showPage('page-benefits')" class="nav-btn px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" data-page="page-benefits">Benefits &amp; Roadmap</button>
+        <button type="button" onclick="showPage('page-team')" class="nav-btn px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" data-page="page-team">Team, Docs &amp; Contact</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <button type="button" id="theme-toggle" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+          Light / Dark
+        </button>
+        <button type="button" id="mobile-toggle" class="md:hidden px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+          Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 space-y-1 text-sm">
+      <button type="button" onclick="showPage('page-home')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Home</button>
+      <button type="button" onclick="showPage('page-system')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Product &amp; Workflow</button>
+      <button type="button" onclick="showPage('page-benefits')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Benefits &amp; Roadmap</button>
+      <button type="button" onclick="showPage('page-team')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Team, Docs &amp; Contact</button>
+    </div>
+  </header>
+
+  <!-- Status Message Banner -->
+  <div id="status-banner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="rounded-lg bg-teal-600 text-white px-4 py-2.5 text-sm flex items-center justify-between">
+      <span id="status-text"></span>
+      <button type="button" onclick="hideBanner()" class="text-xs underline ml-4">Close</button>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: HOME, ABOUT, PROBLEM & SOLUTION                               -->
+    <!-- ===================================================================== -->
+    <section id="page-home" class="page-section space-y-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+        <div class="lg:col-span-6 space-y-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">DRAINWATCH</p>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Drainwatch System : our drainage AI
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            The DrainWatch System automatically monitors dam water levels, routing excess water through a multi-stage filtration network into clean storage. Valve-controlled tanks then deliver timed, efficient water supplies directly to agricultural fields and industrial zones.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button type="button" onclick="showPage('page-system')" class="px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+              Explore Product &amp; Demo
+            </button>
+            <button type="button" onclick="showPage('page-benefits')" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+              See Benefits &amp; Roadmap
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-3">
+          <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950">
+            <img
+              src="E:\yash images\files\website\video 1.gif"
+              alt="DrainWatch animated water management system showing dam, filtration, storage, valves, farms, and industrial area"
+              class="w-full h-[360px] object-contain block"
+            />
+          </div>
+           <div class="font-bold text-sm text-slate-900 dark:text-white">       Functionig Of DrainWatch System</div>
+        </div>
+      </div>
+
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3">
+          <h2 class="text-lg font-bold">About Drainwatch</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            The DrainWatch System is an end-to-end automated water management infrastructure built to prevent dam overflow, eliminate water wastage, and ensure reliable resource allocation across critical sectors. By combining sensor-based level monitoring with multi-stage filtration and valve-regulated distribution, the system converts excess reservoir water into clean, on-demand supply without manual intervention.
+          </p>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>Vision:</strong> To build a resilient, zero-waste water infrastructure that protects dams from breakage, leakage, and overflow by automatically relieving pressure and converting excess water into a clean, reliable supply for agriculture and industry.
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3">
+          <h2 class="text-lg font-bold">The Problem</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Conventional dam operations rely heavily on manual monitoring and reactive floodgates, leaving critical infrastructure vulnerable during heavy rainfall and peak inflows. Without automated pressure relief and structured reuse, excess water becomes both a structural hazard and a wasted resource.
+          </p>
+          <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+            <li>Structural Stress, Leakage &amp; Breakage</li>
+            <li>Massive Water Wastage</li>
+            <li>Delayed Manual Response</li>
+            <li>Unreliable Sector Distribution</li>
+          </ul>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3">
+          <h2 class="text-lg font-bold">Our Solution</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            The DrainWatch System turns real-time water-level sensing into automated flood protection, purification, and scheduled supply—eliminating manual guesswork and turning surplus reservoir water into usable resource for farms and industry.
+          </p>
+          <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+            <li>Continuous Level Sensing</li>
+            <li>System Computation &amp; Decision</li>
+            <li>Multi-Stage Filtration &amp; Storage</li>
+            <li>Timed Supply via Control Valves</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: PRODUCT, WORKFLOW, SIMULATOR, TELEMETRY & GALLERY             -->
+    <!-- ===================================================================== -->
+    <section id="page-system" class="page-section hidden space-y-10">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <h2 class="text-xl font-bold">Product &amp; Core Features</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            DrainWatch System is an automated water management product that protects dams from overflow and structural failure while purifying and distributing water to farms and industry.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="font-semibold">Real-Time Level Sensing</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Tracks dam water height continuously to prevent overpressure, leakage, flood and breakage.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="font-semibold">Automated Control Unit</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Processes sensor data to release excess water at high thresholds and stay idle at low levels.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="font-semibold">Multi-Stage Filtration</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Uses two primary filter tanks and an open filtration basin to purify water and store clean reserves.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="font-semibold">Timed Valve Distribution</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Regulates scheduled water delivery via valve-equipped tanks to agricultural fields and industrial areas.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <h2 class="text-xl font-bold">How It Works (Workflow)</h2>
+          <ol class="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+            <li class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span class="font-semibold text-slate-900 dark:text-white">1. Sensing:</span> Sensors inside the dam continuously measure water height and hydrostatic load, keeping the system in standby during safe low levels and flagging critical surges early.
+            </li>
+            <li class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span class="font-semibold text-slate-900 dark:text-white">2. Computation &amp; Gate Release:</span> When water crosses the high-threshold mark, the control unit instantly calculates overflow risk and opens intake gates to relieve wall pressure—preventing leakage, structural stress, and breakage.
+            </li>
+            <li class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span class="font-semibold text-slate-900 dark:text-white">3. Filtration:</span> Water then passes through dual filtration first with primary closed filter tanks and then with the open filtration basin.
+            </li>
+            <li class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span class="font-semibold text-slate-900 dark:text-white">4. Distribution:</span> Clean water is stored and released through valve-controlled tanks for timed delivery to agricultural fields and industrial zones.
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Interactive Dam & Filtration Simulator -->
+      <div id="drainwatch-simulator" class="dw-sim-wrapper">
+        <div class="dw-sim-card">
+          <div class="dw-sim-header">
+            <div>
+              <h2 class="dw-sim-title">Interactive Dam &amp; Filtration Simulator</h2>
+              <p class="dw-sim-subtitle">Adjust dam water level and valve demand to test overflow protection, filtration routing, and sector supply.</p>
+            </div>
+            <div class="dw-sim-presets">
+              <button type="button" class="dw-preset-btn" onclick="setDwPreset(30, 15)">Low / Standby</button>
+              <button type="button" class="dw-preset-btn" onclick="setDwPreset(75, 45)">High Inflow</button>
+              <button type="button" class="dw-preset-btn" onclick="setDwPreset(92, 80)">Critical Surge</button>
+            </div>
+          </div>
+
+          <div class="dw-sim-grid">
+            <div class="dw-sim-controls">
+              <div class="dw-control-group">
+                <div class="dw-control-label">
+                  <span>Dam Reservoir Water Level</span>
+                  <strong id="dw-level-val">40%</strong>
+                </div>
+                <input type="range" id="dw-level-slider" min="0" max="100" value="40" oninput="updateDwSim()" />
+              </div>
+
+              <div class="dw-control-group">
+                <div class="dw-control-label">
+                  <span>Filtration &amp; Valve Demand Load</span>
+                  <strong id="dw-demand-val">30%</strong>
+                </div>
+                <input type="range" id="dw-demand-slider" min="0" max="100" value="30" oninput="updateDwSim()" />
+              </div>
+            </div>
+
+            <div class="dw-sim-box">
+              <span class="dw-box-label">Dam Hydrostatic Pressure &amp; Storage</span>
+              <div class="dw-metric-value" id="dw-pressure-val">40%</div>
+              <div class="dw-progress-track">
+                <div class="dw-progress-fill" id="dw-progress-bar" style="width: 40%;"></div>
+              </div>
+              <span class="dw-sub-note" id="dw-routing-text">Dam Gate: Closed &bull; Clean Tank: 85% Full</span>
+            </div>
+
+            <div class="dw-sim-box">
+              <span class="dw-box-label">System Action &amp; Valve Status</span>
+              <div>
+                <span class="dw-status-badge status-normal" id="dw-status-badge">STANDBY / SAFE LEVEL</span>
+              </div>
+              <p class="dw-status-desc" id="dw-status-desc">
+                Reservoir level is safe with zero leakage or breakage risk. Clean storage tank supplies timed water to agriculture and industry.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Row Live Telemetry Monitor -->
+      <div id="drainwatch-monitor" class="dw-mon-wrapper">
+        <div class="dw-mon-card">
+          <div class="dw-mon-header">
+            <div>
+              <h2 class="dw-mon-title">System Live Telemetry</h2>
+              <p class="dw-mon-subtitle">Real-time readings across dam sensors, filtration tanks, and distribution valves.</p>
+            </div>
+            <div class="dw-mon-modes">
+              <button type="button" class="dw-mode-btn active" onclick="setDwMode('normal', this)">Normal Standby</button>
+              <button type="button" class="dw-mode-btn" onclick="setDwMode('high', this)">High Inflow</button>
+              <button type="button" class="dw-mode-btn" onclick="setDwMode('surge', this)">Peak Surge</button>
+            </div>
+          </div>
+
+          <div class="dw-mon-rows">
+            <div class="dw-mon-row">
+              <div class="dw-row-info">
+                <span class="dw-row-tag">01 &bull; DAM SENSOR</span>
+                <strong class="dw-row-name">Reservoir Water Level</strong>
+              </div>
+              <div class="dw-row-bar-wrap">
+                <div class="dw-row-track">
+                  <div class="dw-row-fill" id="dw-bar-level" style="width: 38%;"></div>
+                </div>
+              </div>
+              <div class="dw-row-reading">
+                <span class="dw-row-value" id="dw-val-level">38% (4.2 m)</span>
+                <span class="dw-row-badge badge-safe" id="dw-badge-level">SAFE / STANDBY</span>
+              </div>
+            </div>
+
+            <div class="dw-mon-row">
+              <div class="dw-row-info">
+                <span class="dw-row-tag">02 &bull; DUAL TANKS &amp; BASIN</span>
+                <strong class="dw-row-name">Filtration Processing Rate</strong>
+              </div>
+              <div class="dw-row-bar-wrap">
+                <div class="dw-row-track">
+                  <div class="dw-row-fill" id="dw-bar-filter" style="width: 25%;"></div>
+                </div>
+              </div>
+              <div class="dw-row-reading">
+                <span class="dw-row-value" id="dw-val-filter">420 L/min</span>
+                <span class="dw-row-badge badge-safe" id="dw-badge-filter">IDLE / RESERVE FULL</span>
+              </div>
+            </div>
+
+            <div class="dw-mon-row">
+              <div class="dw-row-info">
+                <span class="dw-row-tag">03 &bull; CONTROL VALVES</span>
+                <strong class="dw-row-name">Agri &amp; Industrial Flow Rate</strong>
+              </div>
+              <div class="dw-row-bar-wrap">
+                <div class="dw-row-track">
+                  <div class="dw-row-fill" id="dw-bar-valve" style="width: 55%;"></div>
+                </div>
+              </div>
+              <div class="dw-row-reading">
+                <span class="dw-row-value" id="dw-val-valve">680 L/min</span>
+                <span class="dw-row-badge badge-safe" id="dw-badge-valve">TIMED SUPPLY ON</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project Gallery -->
+      <div id="drainwatch-gallery" class="dw-gal-wrapper">
+        <div class="dw-gal-card">
+          <h2 class="dw-gal-title">Project Gallery</h2>
+
+          <div class="dw-gal-grid">
+            <div class="dw-gal-item">
+              <div class="dw-gal-preview preview-teal">
+                <span>Dam &amp; Level Sensor Node</span>
+                <small>Reservoir Monitoring</small>
+              </div>
+              <div class="dw-gal-body">
+                <h3>Reservoir &amp; Water Level</h3>
+                <p>Monitors dam water levels continuously to prevent overflow, leakage, and breakage while routing high inflows.</p>
+              </div>
+            </div>
+
+            <div class="dw-gal-item">
+              <div class="dw-gal-preview preview-blue">
+                <span>Dual Filter &amp; Open Filter Basin</span>
+                <small>Primary Cylinders &bull; Clean Storage</small>
+              </div>
+              <div class="dw-gal-body">
+                <h3>Multi-Stage Filtration System</h3>
+                <p>Two primary filter tanks and an open filtration basin purify diverted dam water and store clean reserves.</p>
+              </div>
+            </div>
+
+            <div class="dw-gal-item">
+              <div class="dw-gal-preview preview-green">
+                <span>Valve Distribution &amp; Sectors</span>
+                <small>Control Valves &bull; Farms &amp; Industry</small>
+              </div>
+              <div class="dw-gal-body">
+                <h3>Timed Agri &amp; Industrial Supply</h3>
+                <p>Automated valve tanks deliver scheduled, reliable water to green agricultural fields and industrial areas.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: BENEFITS (WITH UNDERGROUND SYSTEMS IMAGE) & ROADMAP           -->
+    <!-- ===================================================================== -->
+    <section id="page-benefits" class="page-section hidden space-y-10">
+      <div class="dw-br-card">
+        <div class="dw-top-grid">
+          <div class="dw-panel">
+            <span class="dw-kicker">SYSTEM IMPACT</span>
+            <h2 class="dw-heading">Key Benefits</h2>
+            <ul class="dw-list">
+              <li>
+                <strong>Dam Safety &amp; Breakage Prevention:</strong> Real-time water-level sensing relieves high-level pressure early to prevent leakage, wall stress, and structural breakage.
+              </li>
+              <li>
+                <strong>Zero-Waste Water Recovery:</strong> Surplus reservoir water is diverted through two primary filter tanks and an open filtration basin rather than lost to overflow.
+              </li>
+              <li>
+                <strong>Scheduled Sector Supply:</strong> Automated valve tanks deliver timed, reliable water to green agricultural fields and industrial areas.
+              </li>
+              <li>
+                <strong>Automated Standby Efficiency:</strong> Remains idle when water levels are low and triggers intake release automatically when high thresholds are reached.
+              </li>
+            </ul>
+          </div>
+
+          <div class="dw-visual-box">
+            <div class="dw-img-frame">
+              <img src="underground-systems-20261204-073049.jpg" alt="Underground utility corridors, pipelines, and surrounding agricultural and industrial infrastructure" />
+            </div>
+            <div class="dw-img-caption">
+              <strong>Subsurface &amp; Sector Integration</strong>
+              <span>Underground pipeline corridors routing treated water cleanly alongside farmland, roads, and industrial facilities.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dw-roadmap">
+          <span class="dw-kicker">DEPLOYMENT STAGES</span>
+          <h2 class="dw-heading">Project Roadmap</h2>
+
+          <div class="dw-steps">
+            <div class="dw-step">
+              <span class="dw-step-num">PHASE 01</span>
+              <h3>System Design &amp; Sensor Logic</h3>
+              <p>Validate dam reservoir geometry, level-sensor thresholds, and automated standby-to-release decision rules.</p>
+            </div>
+
+            <div class="dw-step">
+              <span class="dw-step-num">PHASE 02</span>
+              <h3>Dual &amp; Open Filtration Setup</h3>
+              <p>Integrate the two primary filter tanks and open filtration basin for sediment removal and clean water storage.</p>
+            </div>
+
+            <div class="dw-step">
+              <span class="dw-step-num">PHASE 03</span>
+              <h3>Valve Automation &amp; Routing</h3>
+              <p>Configure valve-equipped control tanks to manage timed water delivery to agricultural fields and industrial zones.</p>
+            </div>
+
+            <div class="dw-step">
+              <span class="dw-step-num">PHASE 04</span>
+              <h3>Field Scaling &amp; Telemetry</h3>
+              <p>Expand live sensor telemetry, pressure safeguards, and multi-sector distribution across wider regional networks.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 4: TEAM, DOCUMENTS, FAQ & CONTACT                                -->
+    <!-- ===================================================================== -->
+    <section id="page-team" class="page-section hidden space-y-10">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">Project Team</p>
+          <h2 class="text-2xl font-bold mt-1">Team Members &amp; Responsibilities</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="w-11 h-11 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center">YC</div>
+            <h3 class="font-bold text-base">Yash Chaudhary</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"> Web Systems Developer</p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="w-11 h-11 rounded-full bg-cyan-600 text-white font-bold flex items-center justify-center">RD</div>
+            <h3 class="font-bold text-base">Rishabh Dhoundiyal</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Creative Lead</p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="w-11 h-11 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center">JV</div>
+            <h3 class="font-bold text-base">Joel Varghese</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"> Microcontroller Firmware Developer</p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="w-11 h-11 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center">SG</div>
+            <h3 class="font-bold text-base">Shivam Gaur</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Project Management & Review Head</p>
+          </div>
+
+          <!-- <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-amber-500/40 space-y-2">
+            <div class="w-11 h-11 rounded-full bg-amber-600 text-white font-bold flex items-center justify-center">AS</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-bold text-base">Ashutosh Sir</h3>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/40">Mentor</span>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Project Mentor</p>
+          </div> -->
+        </div>
+      </div>
+
+      <!-- Downloadable Documents -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-4">
+        <h2 class="text-xl font-bold">Project Documents</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm">System Overview Brief</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Summary of problem statement, solution design, and key benefits.</p>
+            </div>
+            <button type="button" onclick="downloadDoc('drainwatch-overview.txt', 'DRAINWATCH SYSTEM OVERVIEW\n\nPurpose: Automated dam level sensing, multi-stage filtration, and scheduled water supply to agriculture and industry.\nKey Benefits: Dam safety and breakage prevention, zero-waste water recovery, and timed valve distribution.')" class="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold w-fit">
+              Download Brief
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm">Workflow &amp; Architecture Notes</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Step-by-step flow from dam level sensing to valve delivery.</p>
+            </div>
+            <button type="button" onclick="downloadDoc('drainwatch-workflow.txt', 'DRAINWATCH WORKFLOW & ARCHITECTURE\n\n1. Sensing: Continuous reservoir water level and pressure monitoring.\n2. Computation & Gate Release: Automated diversion at high thresholds.\n3. Filtration: Dual primary filter tanks followed by open filtration basin.\n4. Distribution: Timed supply via valve-controlled tanks to farms and industry.')" class="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold w-fit">
+              Download Notes
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm">Roadmap &amp; Deployment Plan</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Phased rollout plan from system design to regional telemetry.</p>
+            </div>
+            <button type="button" onclick="downloadDoc('drainwatch-roadmap.txt', 'DRAINWATCH ROADMAP\n\nPhase 1: System Design & Sensor Logic\nPhase 2: Dual & Open Filtration Setup\nPhase 3: Valve Automation & Routing\nPhase 4: Field Scaling & Telemetry')" class="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold w-fit">
+              Download Roadmap
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ & Contact Information -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3">
+          <h2 class="text-xl font-bold mb-2">Frequently Asked Questions</h2>
+
+          <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleFaq(0)" class="w-full px-4 py-3 text-left text-sm font-semibold flex justify-between items-center">
+              <span>How does DrainWatch protect the dam during high inflows?</span>
+              <span id="faq-icon-0">+</span>
+            </button>
+            <div id="faq-ans-0" class="hidden px-4 pb-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Level sensors track reservoir water height continuously and trigger automated intake routing when water rises toward high thresholds, reducing hydrostatic pressure, leakage, and breakage risk.
+            </div>
+          </div>
+
+          <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleFaq(1)" class="w-full px-4 py-3 text-left text-sm font-semibold flex justify-between items-center">
+              <span>How is diverted water filtered and stored?</span>
+              <span id="faq-icon-1">+</span>
+            </button>
+            <div id="faq-ans-1" class="hidden px-4 pb-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Diverted water passes through two primary filtration tanks and then into an open filtration basin for clean storage before sector distribution.
+            </div>
+          </div>
+
+          <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleFaq(2)" class="w-full px-4 py-3 text-left text-sm font-semibold flex justify-between items-center">
+              <span>How does water reach agricultural fields and industrial areas?</span>
+              <span id="faq-icon-2">+</span>
+            </button>
+            <div id="faq-ans-2" class="hidden px-4 pb-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Clean water flows into valve-equipped control tanks that open on schedule to provide regulated, timely delivery to green agricultural fields and industrial zones.
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <h2 class="text-xl font-bold">Contact Information</h2>
+          <div class="space-y-3 text-sm">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="text-xs font-semibold text-teal-600 dark:text-teal-400">Email</div>
+              <div class="font-medium mt-0.5">drainwatchproject@gmail.com</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="text-xs font-semibold text-teal-600 dark:text-teal-400">Phone</div>
+              <div class="font-medium mt-0.5">+91 99114 32214</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div class="text-xs font-semibold text-teal-600 dark:text-teal-400">Location</div>
+              <div class="font-medium mt-0.5">Delhi NCR, India</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <span>Drainwatch</span>
+      <span>Yash Chaudhary • Rishabh Dhoundiyal • Joel Varghese • Shivam Gaur</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // PAGE NAVIGATION, MOBILE MENU & THEME
+    // =========================================================================
+    function showPage(pageId) {
+      const sections = document.querySelectorAll('.page-section');
+      sections.forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== pageId);
+      });
+
+      const navButtons = document.querySelectorAll('.nav-btn');
+      navButtons.forEach(btn => {
+        const active = btn.getAttribute('data-page') === pageId;
+        btn.classList.toggle('bg-teal-600', active);
+        btn.classList.toggle('text-white', active);
+      });
+
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenu) mobileMenu.classList.add('hidden');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showBanner(msg) {
+      const banner = document.getElementById('status-banner');
+      const text = document.getElementById('status-text');
+      if (banner && text) {
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('status-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    document.getElementById('mobile-toggle').addEventListener('click', () => {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      showBanner('Theme switched to ' + (isDark ? 'Dark Mode' : 'Light Mode') + '.');
+    });
+
+    // =========================================================================
+    // DAM & FILTRATION SIMULATOR + 3-ROW LIVE TELEMETRY
+    // =========================================================================
+    function dwPaintSlider(slider) {
+      const v = slider.value;
+      slider.style.background = `linear-gradient(to right, #14b8a6 ${v}%, #e2e8f0 ${v}%)`;
+    }
+
+    function setDwPreset(level, demand) {
+      document.getElementById('dw-level-slider').value = level;
+      document.getElementById('dw-demand-slider').value = demand;
+      updateDwSim();
+    }
+
+    function updateDwSim() {
+      const levelSlider = document.getElementById('dw-level-slider');
+      const demandSlider = document.getElementById('dw-demand-slider');
+      if (!levelSlider || !demandSlider) return;
+
+      const level = parseInt(levelSlider.value, 10);
+      const demand = parseInt(demandSlider.value, 10);
+
+      document.getElementById('dw-level-val').textContent = level + '%';
+      document.getElementById('dw-demand-val').textContent = demand + '%';
+      dwPaintSlider(levelSlider);
+      dwPaintSlider(demandSlider);
+
+      const pressureEl = document.getElementById('dw-pressure-val');
+      const barEl = document.getElementById('dw-progress-bar');
+      const routingEl = document.getElementById('dw-routing-text');
+      const badgeEl = document.getElementById('dw-status-badge');
+      const descEl = document.getElementById('dw-status-desc');
+
+      pressureEl.textContent = level + '%';
+      barEl.style.width = level + '%';
+
+      if (level < 60) {
+        barEl.style.backgroundColor = '#14b8a6';
+        badgeEl.className = 'dw-status-badge status-normal';
+        badgeEl.textContent = 'STANDBY / SAFE LEVEL';
+        routingEl.textContent = `Dam Gate: Closed \u2022 Clean Tank: ${Math.max(40, 100 - Math.round(demand * 0.5))}% Full`;
+        descEl.textContent = 'Reservoir level is safe with zero leakage or breakage risk. Clean storage tank supplies timed water to agriculture and industry.';
+      } else if (level < 85) {
+        barEl.style.backgroundColor = '#f59e0b';
+        badgeEl.className = 'dw-status-badge status-active';
+        badgeEl.textContent = 'FILTRATION ROUTING ACTIVE';
+        routingEl.textContent = 'Dam Gate: Open \u2022 Dual Filter Tanks + Open Basin Active';
+        descEl.textContent = 'High water threshold reached. Excess water is diverted to the 2 primary filter tanks and open basin, then routed via timed valves to farms and industry.';
+      } else {
+        barEl.style.backgroundColor = '#ef4444';
+        badgeEl.className = 'dw-status-badge status-critical';
+        badgeEl.textContent = 'MAX OVERFLOW RELIEF';
+        routingEl.textContent = 'Dam Gate: 100% Open \u2022 Full Dual-Tank & Valve Flow';
+        descEl.textContent = 'Critical hydrostatic load detected. Full automated discharge relieves dam wall pressure to prevent leakage and breakage while maximizing clean storage.';
+      }
+    }
+
+    const dwTelemetryStates = {
+      normal: {
+        level:  { pct: 38, val: '38% (4.2 m)',  badge: 'SAFE / STANDBY',      cls: 'badge-safe',  color: '#14b8a6' },
+        filter: { pct: 25, val: '420 L/min',    badge: 'IDLE / RESERVE FULL', cls: 'badge-safe',  color: '#14b8a6' },
+        valve:  { pct: 55, val: '680 L/min',    badge: 'TIMED SUPPLY ON',     cls: 'badge-safe',  color: '#14b8a6' }
+      },
+      high: {
+        level:  { pct: 74, val: '74% (8.1 m)',  badge: 'HIGH THRESHOLD',      cls: 'badge-warn',  color: '#f59e0b' },
+        filter: { pct: 78, val: '1,450 L/min',  badge: 'DUAL TANKS ACTIVE',   cls: 'badge-warn',  color: '#f59e0b' },
+        valve:  { pct: 72, val: '960 L/min',    badge: 'AGRI + IND SCHEDULE', cls: 'badge-safe',  color: '#14b8a6' }
+      },
+      surge: {
+        level:  { pct: 91, val: '91% (10.0 m)', badge: 'PRESSURE RELIEF',     cls: 'badge-alert', color: '#ef4444' },
+        filter: { pct: 95, val: '2,100 L/min',  badge: 'MAX FILTRATION',      cls: 'badge-warn',  color: '#f59e0b' },
+        valve:  { pct: 88, val: '1,320 L/min',  badge: 'FULL VALVE DISPATCH', cls: 'badge-safe',  color: '#14b8a6' }
+      }
+    };
+
+    function setDwMode(mode, btn) {
+      document.querySelectorAll('.dw-mode-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      const data = dwTelemetryStates[mode];
+      ['level', 'filter', 'valve'].forEach(key => {
+        const bar = document.getElementById(`dw-bar-${key}`);
+        const val = document.getElementById(`dw-val-${key}`);
+        const badge = document.getElementById(`dw-badge-${key}`);
+        if (!bar || !val || !badge) return;
+
+        bar.style.width = data[key].pct + '%';
+        bar.style.backgroundColor = data[key].color;
+        val.textContent = data[key].val;
+        badge.textContent = data[key].badge;
+        badge.className = `dw-row-badge ${data[key].cls}`;
+      });
+    }
+
+    // =========================================================================
+    // FAQ & DOCUMENT DOWNLOADS
+    // =========================================================================
+    function toggleFaq(index) {
+      const ans = document.getElementById('faq-ans-' + index);
+      const icon = document.getElementById('faq-icon-' + index);
+      if (!ans || !icon) return;
+      const isHidden = ans.classList.contains('hidden');
+      ans.classList.toggle('hidden', !isHidden);
+      icon.textContent = isHidden ? '−' : '+';
+    }
+
+    function downloadDoc(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showBanner('Downloaded ' + filename);
+    }
+
+    // =========================================================================
+    // STARTUP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      showPage('page-home');
+      updateDwSim();
+    });
+  </script>
+</body>
+</html>
